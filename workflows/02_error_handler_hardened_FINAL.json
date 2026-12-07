@@ -1,0 +1,163 @@
+{
+ "name": "P1 PRODUCTION Postgres Error Handler (v0.3.5 hardened FINAL)",
+ "nodes": [
+  {
+   "id": "ErrorTrigger0",
+   "name": "Error Trigger",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "BuildRecord240",
+   "name": "Build Record",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Error Handler v0.3.2, step 1 \"Build Record\". n8n 2.50.7 only [verify on 3.4.4].\n// ONE record per failed execution: the ORIGINAL error (redacted), workflow id+name, execution id+url, mode, failed node, time.\n// SECURITY: error text can contain customer data or secrets (a DB error may quote an email; a URL may carry a token). Everything free-text is REDACTED here before it\n// goes to the alert or to error_log. Redaction is pattern based = best effort, NOT a guarantee (documented). The full original error stays only in n8n's own execution data (pruned after 168 h).\n// This node never throws: if building fails it still returns a record with \"buildError\" so the alert and error_log still happen.\nconst redact = (s) => String(s == null ? '' : s)\n  .replace(/https?:\\/\\/([^\\/\\s'\")]+)[^\\s'\")]*/gi, 'https://$1/[path-redacted]')\n  .replace(/\\b(authorization|bearer)\\s*[:=]?\\s*[A-Za-z0-9._\\-+\\/=]{8,}/gi, '$1 [redacted]')\n  .replace(/\\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key)\\b\\s*[=:]\\s*\\S+/gi, '$1=[redacted]')\n  .replace(/[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}/g, '[email-redacted]')\n  .replace(/\\+?\\d[\\d\\s\\-().]{7,}\\d/g, '[phone-redacted]')\n  .replace(/\\b[A-Za-z0-9_\\-]{32,}\\b/g, '[token-redacted]');\nlet record;\ntry {\n  const e = $input.first().json || {};\n  const ex = e.execution || {}, wf = e.workflow || {}, er = ex.error || {};\n  record = {\n    loggedAt: new Date().toISOString(),\n    workflowId: wf.id, workflowName: wf.name,\n    executionId: ex.id, executionUrl: ex.url, executionMode: ex.mode,\n    failedNode: ex.lastNodeExecuted,\n    errorName: er.name, errorMessage: redact(er.message), errorDescription: redact(er.description),\n    errorStackTop: redact(String(er.stack || '').split('\\n').slice(0, 5).join('\\n')),\n    redacted: true,\n  };\n  const required = ['workflowId','workflowName','executionId','failedNode','errorMessage'];\n  const missing = required.filter(k => record[k] === undefined || record[k] === null || record[k] === '');\n  if (missing.length) record.recordIncomplete = missing.join(',');\n} catch (err) {\n  record = { loggedAt: new Date().toISOString(), buildError: redact(err && err.message), recordIncomplete: 'build_failed', redacted: true };\n}\nreturn [{ json: record }];\n"
+   }
+  },
+  {
+   "id": "SendntfyAlert(optional,OFFbydefault)480",
+   "name": "Send ntfy Alert (optional, OFF by default)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://ntfy.sh",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpCustomAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ { title: \"P1 error\", message: $json.workflowName + \" | execution \" + $json.executionId + \" | node \" + $json.failedNode, priority: 3 } }}",
+    "options": {
+     "timeout": 5000
+    }
+   },
+   "onError": "continueRegularOutput",
+   "disabled": true
+  },
+  {
+   "id": "AlertStatus720",
+   "name": "Alert Status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Error Handler v0.3.3, step \"Alert Status\". Decides sent / failed / not_configured WITHOUT storing the topic, the URL or the response body.\n// ntfy is OPTIONAL and OFF by default: the alert node is disabled in the Clean workflow, a disabled node passes the record through unchanged -> not_configured.\n// A real ntfy reply echoes the topic, so this node copies NOTHING from the reply except the fact that it is a \"message\" event.\nconst record = $('Build Record').first().json;\nconst r = $input.first().json || {};\nconst out = { ...record };\nif (r.error) { out.alertStatus = 'failed'; out.alertErrorName = String((r.error && (r.error.name || r.error.code)) || 'AlertError').slice(0, 60); }\nelse if (r.event === 'message') { out.alertStatus = 'sent'; }\nelse { out.alertStatus = 'not_configured'; }\nreturn [{ json: out }];\n"
+   }
+  },
+  {
+   "id": "Writeerror_log(PostgreSQL)960",
+   "name": "Write error_log (PostgreSQL)",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "insert into error_log(workflow_id,workflow_name,execution_id,execution_url,execution_mode,failed_node,error_name,error_message,error_description,error_stack_top,alert_status,alert_error_name,record_incomplete,n8n_version_note)\nvalues (nullif($1,''),nullif($2,''),nullif($3,''),nullif($4,''),nullif($5,''),nullif($6,''),nullif($7,''),nullif($8,''),nullif($9,''),nullif($10,''),$11,nullif($12,''),nullif($13,''),nullif($14,''))\nreturning id as error_log_id;\n",
+    "options": {
+     "queryReplacement": "={{ [$json.workflowId,$json.workflowName,$json.executionId,$json.executionUrl,$json.executionMode,$json.failedNode,$json.errorName,$json.errorMessage,$json.errorDescription,$json.errorStackTop,$json.alertStatus,$json.alertErrorName,$json.recordIncomplete,\"n8n 2.50.7 (not 3.4.4)\"].map(x => x === undefined || x === null ? \"\" : String(x)) }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "1q9FKp0WqiDHVpRr",
+     "name": "P1 FINAL postgres (leads_app, least privilege)"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "Finalize(throwsifalertorlogfailed)1200",
+   "name": "Finalize (throws if alert or log failed)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Error Handler v0.3.2, step 5 \"Finalize\". Makes a partial failure LOUD: if the alert failed or the error_log write failed, this node throws,\n// so the handler's own execution shows status \"error\" in n8n (visible in the Executions list; still NOT pushed to anyone, see docs).\nconst rec = $('Alert Status').first().json;\nconst w = $input.first().json || {};\nconst dbFailed = !!w.error || w.error_log_id === undefined || w.error_log_id === null;\nconst problems = [];\nif (dbFailed) problems.push('error_log_write_failed');\nif (rec.alertStatus === 'failed') problems.push('alert_failed');\nif (problems.length) {\n  throw new Error('ERROR HANDLER PARTIAL FAILURE [' + problems.join(',') + '] for workflow=' + rec.workflowId + ' execution=' + rec.executionId + ' alert=' + rec.alertStatus);\n}\nreturn [{ json: { handled: true, errorLogId: w.error_log_id, alertStatus: rec.alertStatus, workflowId: rec.workflowId, executionId: rec.executionId } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Error Trigger": {
+   "main": [
+    [
+     {
+      "node": "Build Record",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Record": {
+   "main": [
+    [
+     {
+      "node": "Send ntfy Alert (optional, OFF by default)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send ntfy Alert (optional, OFF by default)": {
+   "main": [
+    [
+     {
+      "node": "Alert Status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert Status": {
+   "main": [
+    [
+     {
+      "node": "Write error_log (PostgreSQL)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Write error_log (PostgreSQL)": {
+   "main": [
+    [
+     {
+      "node": "Finalize (throws if alert or log failed)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

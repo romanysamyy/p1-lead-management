@@ -1,0 +1,1034 @@
+[
+ {
+  "id": "TC01",
+  "title": "Valid new lead, messy email and phone",
+  "input": {
+   "name": "Mona Adel",
+   "email": "Mona.Adel+final49b@Example.com ",
+   "phone": "+201085835042"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {
+   "result": "saved",
+   "email": "mona.adel+final49b@example.com",
+   "phone": "+201085835042"
+  },
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2097",
+   "email": "mona.adel+final49b@example.com",
+   "phone": "+201085835042",
+   "replayed": false
+  },
+  "ms": 91,
+  "pass": true
+ },
+ {
+  "id": "TC02",
+  "title": "Duplicate by email (different phone)",
+  "input": {
+   "name": "Mona A",
+   "email": "mona.adel+final49b@example.com",
+   "phone": "+201141499870"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {
+   "result": "duplicate",
+   "duplicateBy": "email"
+  },
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 86,
+  "pass": true
+ },
+ {
+  "id": "TC03",
+  "title": "Duplicate by phone (different email, +20 format)",
+  "input": {
+   "name": "Karim",
+   "email": "karim+final49b@example.com",
+   "phone": "+201085835042"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {
+   "result": "duplicate",
+   "duplicateBy": "phone"
+  },
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "phone",
+   "replayed": false
+  },
+  "ms": 81,
+  "pass": true
+ },
+ {
+  "id": "TC04",
+  "title": "Missing name",
+  "input": {
+   "name": "",
+   "email": "x1+final49b@example.com",
+   "phone": "+201012047237"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {
+   "result": "rejected",
+   "errors": [
+    "missing_name"
+   ]
+  },
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "missing_name"
+   ]
+  },
+  "ms": 112,
+  "pass": true
+ },
+ {
+  "id": "TC05",
+  "title": "Invalid email",
+  "input": {
+   "name": "Sara",
+   "email": "sara@+final49b@example",
+   "phone": "+201012047237"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {
+   "result": "rejected",
+   "errors": [
+    "invalid_email"
+   ]
+  },
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_email"
+   ]
+  },
+  "ms": 81,
+  "pass": true
+ },
+ {
+  "id": "TC06",
+  "title": "International phone (UK, 00 prefix)",
+  "input": {
+   "name": "John Doe",
+   "email": "john+final49b@example.org",
+   "phone": "+442071652509"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {
+   "result": "saved",
+   "phone": "+442071652509"
+  },
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2100",
+   "email": "john+final49b@example.org",
+   "phone": "+442071652509",
+   "replayed": false
+  },
+  "ms": 85,
+  "pass": true
+ },
+ {
+  "id": "TC07",
+  "title": "Invalid phone",
+  "input": {
+   "name": "Omar",
+   "email": "omar+final49b@example.com",
+   "phone": "123"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 82,
+  "pass": true
+ },
+ {
+  "id": "TC08",
+  "title": "Empty payload",
+  "input": {},
+  "expected_status": 422,
+  "expected_body_contains": {
+   "result": "rejected",
+   "errors": [
+    "missing_name",
+    "invalid_email",
+    "invalid_phone"
+   ]
+  },
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "missing_name",
+    "invalid_email",
+    "invalid_phone"
+   ]
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "TC09",
+  "title": "Same exact payload re-sent (duplicate webhook delivery)",
+  "input": {
+   "name": "John Doe",
+   "email": "john+final49b@example.org",
+   "phone": "+442071652509"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {
+   "result": "duplicate",
+   "duplicateBy": "email"
+  },
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 95,
+  "pass": true
+ },
+ {
+  "id": "DS01",
+  "title": "Dataset lead 1: valid new",
+  "input": {
+   "name": "Test Lead 01",
+   "email": "lead01+final49b@example.com",
+   "phone": "+201069558241"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2102",
+   "email": "lead01+final49b@example.com",
+   "phone": "+201069558241",
+   "replayed": false
+  },
+  "ms": 88,
+  "pass": true
+ },
+ {
+  "id": "DS02",
+  "title": "Dataset lead 2: valid new",
+  "input": {
+   "name": "Test Lead 02",
+   "email": "lead02+final49b@example.com",
+   "phone": "+201022821679"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2103",
+   "email": "lead02+final49b@example.com",
+   "phone": "+201022821679",
+   "replayed": false
+  },
+  "ms": 86,
+  "pass": true
+ },
+ {
+  "id": "DS03",
+  "title": "Dataset lead 3: valid new",
+  "input": {
+   "name": "Test Lead 03",
+   "email": "lead03+final49b@example.com",
+   "phone": "+201010290429"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2104",
+   "email": "lead03+final49b@example.com",
+   "phone": "+201010290429",
+   "replayed": false
+  },
+  "ms": 87,
+  "pass": true
+ },
+ {
+  "id": "DS04",
+  "title": "Dataset lead 4: valid new",
+  "input": {
+   "name": "Test Lead 04",
+   "email": "lead04+final49b@example.com",
+   "phone": "+201090110337"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2105",
+   "email": "lead04+final49b@example.com",
+   "phone": "+201090110337",
+   "replayed": false
+  },
+  "ms": 262,
+  "pass": true
+ },
+ {
+  "id": "DS05",
+  "title": "Dataset lead 5: valid new",
+  "input": {
+   "name": "Test Lead 05",
+   "email": "lead05+final49b@example.com",
+   "phone": "+201010905385"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2106",
+   "email": "lead05+final49b@example.com",
+   "phone": "+201010905385",
+   "replayed": false
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "DS06",
+  "title": "Dataset lead 6: valid new",
+  "input": {
+   "name": "Test Lead 06",
+   "email": "lead06+final49b@example.com",
+   "phone": "+201010108394"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2107",
+   "email": "lead06+final49b@example.com",
+   "phone": "+201010108394",
+   "replayed": false
+  },
+  "ms": 77,
+  "pass": true
+ },
+ {
+  "id": "DS07",
+  "title": "Dataset lead 7: valid new",
+  "input": {
+   "name": "Test Lead 07",
+   "email": "lead07+final49b@example.com",
+   "phone": "+201074387230"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2108",
+   "email": "lead07+final49b@example.com",
+   "phone": "+201074387230",
+   "replayed": false
+  },
+  "ms": 88,
+  "pass": true
+ },
+ {
+  "id": "DS08",
+  "title": "Dataset lead 8: valid new",
+  "input": {
+   "name": "Test Lead 08",
+   "email": "lead08+final49b@example.com",
+   "phone": "+201078700742"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2109",
+   "email": "lead08+final49b@example.com",
+   "phone": "+201078700742",
+   "replayed": false
+  },
+  "ms": 75,
+  "pass": true
+ },
+ {
+  "id": "DS09",
+  "title": "Dataset lead 9: valid new",
+  "input": {
+   "name": "Test Lead 09",
+   "email": "lead09+final49b@example.com",
+   "phone": "+201020049581"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2110",
+   "email": "lead09+final49b@example.com",
+   "phone": "+201020049581",
+   "replayed": false
+  },
+  "ms": 74,
+  "pass": true
+ },
+ {
+  "id": "DS10",
+  "title": "Dataset lead 10: valid new",
+  "input": {
+   "name": "Test Lead 10",
+   "email": "lead10+final49b@example.com",
+   "phone": "+201026830875"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2111",
+   "email": "lead10+final49b@example.com",
+   "phone": "+201026830875",
+   "replayed": false
+  },
+  "ms": 84,
+  "pass": true
+ },
+ {
+  "id": "DS11",
+  "title": "Dataset lead 11: valid new",
+  "input": {
+   "name": "Test Lead 11",
+   "email": "lead11+final49b@example.com",
+   "phone": "+201075276093"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2112",
+   "email": "lead11+final49b@example.com",
+   "phone": "+201075276093",
+   "replayed": false
+  },
+  "ms": 140,
+  "pass": true
+ },
+ {
+  "id": "DS12",
+  "title": "Dataset lead 12: valid new",
+  "input": {
+   "name": "Test Lead 12",
+   "email": "lead12+final49b@example.com",
+   "phone": "+201018298746"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2113",
+   "email": "lead12+final49b@example.com",
+   "phone": "+201018298746",
+   "replayed": false
+  },
+  "ms": 94,
+  "pass": true
+ },
+ {
+  "id": "DS13",
+  "title": "Dataset lead 13: valid new",
+  "input": {
+   "name": "Test Lead 13",
+   "email": "lead13+final49b@example.com",
+   "phone": "+201084208045"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2114",
+   "email": "lead13+final49b@example.com",
+   "phone": "+201084208045",
+   "replayed": false
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "DS14",
+  "title": "Dataset lead 14: valid new",
+  "input": {
+   "name": "Test Lead 14",
+   "email": "lead14+final49b@example.com",
+   "phone": "+201074899704"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2115",
+   "email": "lead14+final49b@example.com",
+   "phone": "+201074899704",
+   "replayed": false
+  },
+  "ms": 82,
+  "pass": true
+ },
+ {
+  "id": "DS15",
+  "title": "Dataset lead 15: valid new",
+  "input": {
+   "name": "Test Lead 15",
+   "email": "lead15+final49b@example.com",
+   "phone": "+201032633249"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2116",
+   "email": "lead15+final49b@example.com",
+   "phone": "+201032633249",
+   "replayed": false
+  },
+  "ms": 71,
+  "pass": true
+ },
+ {
+  "id": "DS16",
+  "title": "Dataset lead 16: valid new",
+  "input": {
+   "name": "Test Lead 16",
+   "email": "lead16+final49b@example.com",
+   "phone": "+201016049783"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2117",
+   "email": "lead16+final49b@example.com",
+   "phone": "+201016049783",
+   "replayed": false
+  },
+  "ms": 80,
+  "pass": true
+ },
+ {
+  "id": "DS17",
+  "title": "Dataset lead 17: valid new",
+  "input": {
+   "name": "Test Lead 17",
+   "email": "lead17+final49b@example.com",
+   "phone": "+201081525124"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2118",
+   "email": "lead17+final49b@example.com",
+   "phone": "+201081525124",
+   "replayed": false
+  },
+  "ms": 82,
+  "pass": true
+ },
+ {
+  "id": "DS18",
+  "title": "Dataset lead 18: valid new",
+  "input": {
+   "name": "Test Lead 18",
+   "email": "lead18+final49b@example.com",
+   "phone": "+201026626625"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2119",
+   "email": "lead18+final49b@example.com",
+   "phone": "+201026626625",
+   "replayed": false
+  },
+  "ms": 76,
+  "pass": true
+ },
+ {
+  "id": "DS19",
+  "title": "Dataset lead 19: duplicate email (case/space)",
+  "input": {
+   "name": "Test Lead 01 again",
+   "email": " LEAD01+final49b@Example.com ",
+   "phone": "+201110649383"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 102,
+  "pass": true
+ },
+ {
+  "id": "DS20",
+  "title": "Dataset lead 20: duplicate email (case/space)",
+  "input": {
+   "name": "Test Lead 02 again",
+   "email": " LEAD02+final49b@Example.com ",
+   "phone": "+201138931800"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 86,
+  "pass": true
+ },
+ {
+  "id": "DS21",
+  "title": "Dataset lead 21: duplicate email (case/space)",
+  "input": {
+   "name": "Test Lead 03 again",
+   "email": " LEAD03+final49b@Example.com ",
+   "phone": "+201134242297"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 75,
+  "pass": true
+ },
+ {
+  "id": "DS22",
+  "title": "Dataset lead 22: duplicate email (case/space)",
+  "input": {
+   "name": "Test Lead 04 again",
+   "email": " LEAD04+final49b@Example.com ",
+   "phone": "+201128908710"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "email",
+   "replayed": false
+  },
+  "ms": 76,
+  "pass": true
+ },
+ {
+  "id": "DS23",
+  "title": "Dataset lead 23: duplicate phone (formatted)",
+  "input": {
+   "name": "Test Lead 05 phone",
+   "email": "phonedup05+final49b@example.com",
+   "phone": "+201010905385"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "phone",
+   "replayed": false
+  },
+  "ms": 75,
+  "pass": true
+ },
+ {
+  "id": "DS24",
+  "title": "Dataset lead 24: duplicate phone (formatted)",
+  "input": {
+   "name": "Test Lead 06 phone",
+   "email": "phonedup06+final49b@example.com",
+   "phone": "+201010108394"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "phone",
+   "replayed": false
+  },
+  "ms": 81,
+  "pass": true
+ },
+ {
+  "id": "DS25",
+  "title": "Dataset lead 25: duplicate phone (formatted)",
+  "input": {
+   "name": "Test Lead 07 phone",
+   "email": "phonedup07+final49b@example.com",
+   "phone": "+201074387230"
+  },
+  "expected_status": 409,
+  "expected_body_contains": {},
+  "actual_status": 409,
+  "actual_body": {
+   "result": "duplicate",
+   "duplicateBy": "phone",
+   "replayed": false
+  },
+  "ms": 74,
+  "pass": true
+ },
+ {
+  "id": "DS26",
+  "title": "Dataset lead 26: invalid email",
+  "input": {
+   "name": "Bad Email 1",
+   "email": "not-an-email-1+final49b",
+   "phone": "+201220507349"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_email"
+   ]
+  },
+  "ms": 65,
+  "pass": true
+ },
+ {
+  "id": "DS27",
+  "title": "Dataset lead 27: invalid email",
+  "input": {
+   "name": "Bad Email 2",
+   "email": "not-an-email-2+final49b",
+   "phone": "+201220507349"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_email"
+   ]
+  },
+  "ms": 81,
+  "pass": true
+ },
+ {
+  "id": "DS28",
+  "title": "Dataset lead 28: missing name",
+  "input": {
+   "name": "",
+   "email": "noname1+final49b@example.com",
+   "phone": "+201225270661"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "missing_name"
+   ]
+  },
+  "ms": 83,
+  "pass": true
+ },
+ {
+  "id": "DS29",
+  "title": "Dataset lead 29: missing name",
+  "input": {
+   "name": "",
+   "email": "noname2+final49b@example.com",
+   "phone": "+201276306273"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "missing_name"
+   ]
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "DS30",
+  "title": "Dataset lead 30: invalid phone",
+  "input": {
+   "name": "Bad Phone",
+   "email": "badphone+final49b@example.com",
+   "phone": "12-34"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 66,
+  "pass": true
+ },
+ {
+  "id": "PV01",
+  "title": "Phone validation: Egypt mobile 010 national format",
+  "input": {
+   "name": "Phone Probe PV01",
+   "email": "pv01+final49b@example.com",
+   "phone": "+201050534293"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2127",
+   "email": "pv01+final49b@example.com",
+   "phone": "+201050534293",
+   "replayed": false
+  },
+  "ms": 120,
+  "pass": true
+ },
+ {
+  "id": "PV02",
+  "title": "Phone validation: Egypt mobile +20 spaced",
+  "input": {
+   "name": "Phone Probe PV02",
+   "email": "pv02+final49b@example.com",
+   "phone": "+201017725359"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2128",
+   "email": "pv02+final49b@example.com",
+   "phone": "+201017725359",
+   "replayed": false
+  },
+  "ms": 86,
+  "pass": true
+ },
+ {
+  "id": "PV03",
+  "title": "Phone validation: UK fixed line, 00 prefix (different number from TC06)",
+  "input": {
+   "name": "Phone Probe PV03",
+   "email": "pv03+final49b@example.com",
+   "phone": "+442037035294"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2129",
+   "email": "pv03+final49b@example.com",
+   "phone": "+442037035294",
+   "replayed": false
+  },
+  "ms": 76,
+  "pass": true
+ },
+ {
+  "id": "PV04",
+  "title": "Phone validation: US number +1",
+  "input": {
+   "name": "Phone Probe PV04",
+   "email": "pv04+final49b@example.com",
+   "phone": "+12024335507"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2130",
+   "email": "pv04+final49b@example.com",
+   "phone": "+12024335507",
+   "replayed": false
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "PV05",
+  "title": "Phone validation: Saudi mobile",
+  "input": {
+   "name": "Phone Probe PV05",
+   "email": "pv05+final49b@example.com",
+   "phone": "+966532017168"
+  },
+  "expected_status": 201,
+  "expected_body_contains": {},
+  "actual_status": 201,
+  "actual_body": {
+   "result": "saved",
+   "leadId": "L2131",
+   "email": "pv05+final49b@example.com",
+   "phone": "+966532017168",
+   "replayed": false
+  },
+  "ms": 79,
+  "pass": true
+ },
+ {
+  "id": "PV06",
+  "title": "Phone validation: Too short",
+  "input": {
+   "name": "Phone Probe PV06",
+   "email": "pv06+final49b@example.com",
+   "phone": "+20 100 000"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 68,
+  "pass": true
+ },
+ {
+  "id": "PV07",
+  "title": "Phone validation: Letters",
+  "input": {
+   "name": "Phone Probe PV07",
+   "email": "pv07+final49b@example.com",
+   "phone": "phone-number"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 72,
+  "pass": true
+ },
+ {
+  "id": "PV08",
+  "title": "Phone validation: Unknown country code +999",
+  "input": {
+   "name": "Phone Probe PV08",
+   "email": "pv08+final49b@example.com",
+   "phone": "+999 123456789"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 67,
+  "pass": true
+ },
+ {
+  "id": "PV09",
+  "title": "Phone validation: Too long",
+  "input": {
+   "name": "Phone Probe PV09",
+   "email": "pv09+final49b@example.com",
+   "phone": "+20 100 222 3303 99999"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "phone_too_long",
+    "invalid_phone"
+   ]
+  },
+  "ms": 70,
+  "pass": true
+ },
+ {
+  "id": "PV10",
+  "title": "Phone validation: Egypt landline-like prefix not mobile, wrong length",
+  "input": {
+   "name": "Phone Probe PV10",
+   "email": "pv10+final49b@example.com",
+   "phone": "0212345"
+  },
+  "expected_status": 422,
+  "expected_body_contains": {},
+  "actual_status": 422,
+  "actual_body": {
+   "result": "rejected",
+   "errors": [
+    "invalid_phone"
+   ]
+  },
+  "ms": 66,
+  "pass": true
+ }
+]

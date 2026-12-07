@@ -1,0 +1,341 @@
+{
+  "name": "P1 PRODUCTION Postgres (v0.3.5 hardened FINAL)",
+  "nodes": [
+    {
+      "id": "Webhook0",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leads",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "p1v035-prod-0001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dAdwQGYLG0Tsdqte",
+          "name": "P1 FINAL webhook header auth"
+        }
+      }
+    },
+    {
+      "id": "CleanandValidate240",
+      "name": "Clean and Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// CLEAN workflow v0.3 / node \"Clean and Validate\". Tested on n8n 2.50.7 only [verify on 3.4.4].\n// Needs NODE_FUNCTION_ALLOW_EXTERNAL=libphonenumber-js,libphonenumber-js/max\n// ---- EDIT HERE -------------------------------------------------------------\n// DEFAULT_COUNTRY: the country used to read phone numbers written WITHOUT a country code (no leading + or 00).\n// Egyptian edition = 'EG'. For another market use its ISO code, e.g. 'SA', 'AE', 'GB', 'US'.\n// Numbers that start with + (or 00) are ALWAYS read by their own country code, whatever DEFAULT_COUNTRY is.\nconst DEFAULT_COUNTRY = 'EG';\n// REQUIRE_IDEMPOTENCY_KEY: true = Production Mode (mandatory, v0.3.3); false = Learning Mode (optional). Set by the build per workflow.\nconst REQUIRE_IDEMPOTENCY_KEY = true;\n// ----------------------------------------------------------------------------\n// Limits of libphonenumber-js: it checks the number against a numbering plan (country code, length, prefix ranges).\n// It does NOT prove the line is in service, belongs to this person, or is not recycled. Its metadata ages: new prefixes can be rejected until the library is updated.\nconst { parsePhoneNumberFromString } = require('libphonenumber-js/max');\nconst d = $input.first().json.body || {};\nconst hdrs = $input.first().json.headers || {};\n// Idempotency key: header 'Idempotency-Key' or body field 'idempotency_key'. Allowed: letters, digits, _ and -, 8 to 128 chars (never reaches SQL as code: it is a bound parameter AND validated here).\nconst rawKey = (hdrs['idempotency-key'] !== undefined ? hdrs['idempotency-key'] : d.idempotency_key);\nconst idemKey = (rawKey === undefined || rawKey === null || String(rawKey).trim() === '') ? null : String(rawKey).trim();\n// Normalise BEFORE storage: the database UNIQUE constraint compares exact text, so 'A@x.com' and 'a@x.com' would be two different values otherwise.\nconst email = String(d.email||'').trim().toLowerCase();\nconst name = String(d.name||'').trim();\nlet raw = String(d.phone||'').trim();\nif (raw.startsWith('00')) raw = '+' + raw.slice(2);\nlet parsed;\ntry { parsed = parsePhoneNumberFromString(raw, DEFAULT_COUNTRY); } catch (e) { parsed = undefined; }\nconst phoneOk = !!parsed && parsed.isValid();\nconst phone = phoneOk ? parsed.number : raw;           // E.164, e.g. +201012345678\nconst phoneCountry = phoneOk ? parsed.country : null;\nconst phoneType = phoneOk ? (parsed.getType() || 'UNKNOWN') : null;\nconst emailOk = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email);   // simple format check only\n// ---- INPUT BOUNDS (added 2026-12-07) ---------------------------------------\n// The database enforces these as CHECK constraints (05_constraints_hardening.sql). Enforcing\n// them here as well is what turns an over-long field into a 422 instead of a 500 raised by a\n// constraint violation deep inside the function.\nconst LIM = { name: 200, email: 320, phone: 16, source: 64 };\nconst sourceVal = String(d.source || 'web-form').trim();\nconst errors = [];\nif (name.length > LIM.name) errors.push('name_too_long');\nif (email.length > LIM.email) errors.push('email_too_long');\nif (phone.length > LIM.phone) errors.push('phone_too_long');\nif (sourceVal.length > LIM.source) errors.push('source_too_long');\nif (idemKey === null) { if (REQUIRE_IDEMPOTENCY_KEY) errors.push('missing_idempotency_key'); }\nelse if (!/^[A-Za-z0-9_-]{8,128}$/.test(idemKey)) errors.push('invalid_idempotency_key');\nif (!name) errors.push('missing_name');\nif (!emailOk) errors.push('invalid_email');\nif (!phoneOk) errors.push('invalid_phone');\nreturn [{ json: { name, email, phone, phoneCountry, phoneType, defaultCountryUsed: DEFAULT_COUNTRY, source: sourceVal, idempotencyKey: idemKey, status: errors.length ? 'invalid' : 'valid', errors } }];\n"
+      }
+    },
+    {
+      "id": "Valid480",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Respond422Invalid960",
+      "name": "Respond 422 Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1520,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { result: \"rejected\", errors: $json.errors } }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "Submitlead(PostgreSQLfunction,onetransaction)720",
+      "name": "Submit lead (PostgreSQL function, one transaction)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1520,
+        80
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- v0.3.3 Production Mode: ONE call to the transactional function (see 00c_idempotency_postgres.sql). Parameters in the workflow: $1 email, $2 phone E.164, $3 name, $4 source, $5 Idempotency-Key (see queryReplacement in the workflow).\nselect * from submit_lead($5, $1, $2, $3, $4);   -- $5 = idempotency key (function signature has the key FIRST)\n",
+        "options": {
+          "queryReplacement": "={{ [$json.email, $json.phone, $json.name, $json.source, $json.idempotencyKey] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "1q9FKp0WqiDHVpRr",
+          "name": "P1 FINAL postgres (leads_app, least privilege)"
+        }
+      }
+    },
+    {
+      "id": "BuildResult1200",
+      "name": "Build Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        80
+      ],
+      "parameters": {
+        "jsCode": "// PRODUCTION v0.3.3 / node \"Build Result\". Maps the row returned by submit_lead() to the HTTP answer. NO external call (Sheets/Telegram/Email are mock text only; real ones are NOT tested).\nconst lead = $('Clean and Validate').first().json; const r = $input.first().json;\nif (r.key_reuse) return [{ json: { httpCode: 422, body: { result: 'rejected', errors: ['idempotency_key_reuse'] } } }];\nif (r.status_code === 201) {\n  const id = 'L' + String(r.lead_id).padStart(4, '0');\n  const body = { result: 'saved', leadId: id, email: lead.email, phone: lead.phone, replayed: !!r.replayed };\n  if (!r.replayed) {   // mock Sheet row and notification only for a NEW lead, never for a replay\n    return [{ json: { httpCode: 201, body, mock: true, sheetRow: { LeadID: id, Name: lead.name, Email: lead.email, Phone: lead.phone, Source: lead.source, Status: 'new', CreatedAt: new Date().toISOString() }, notification: `New lead ${id}: ${lead.name} | ${lead.email} | ${lead.phone} | source: ${lead.source}` } }];\n  }\n  return [{ json: { httpCode: 201, body } }];\n}\nreturn [{ json: { httpCode: 409, body: { result: 'duplicate', duplicateBy: r.duplicate_by, replayed: !!r.replayed } } }];\n"
+      }
+    },
+    {
+      "id": "Respond1440",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2000,
+        80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.httpCode }}"
+        }
+      }
+    },
+    {
+      "id": "ratelimit001",
+      "name": "Rate limit (fixed window)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- rate limit through a SECURITY DEFINER function: the webhook role has no table access\nselect hits, limited from public.p1_rate_limit($1);\n",
+        "options": {
+          "queryReplacement": "={{ [($json.headers['x-forwarded-for'] || 'local').split(',')[0].trim()] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "1q9FKp0WqiDHVpRr",
+          "name": "P1 FINAL postgres (leads_app, least privilege)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// PHASE 5 HARDENING (added, staging test only). The rate-limit query replaces the item, so the original\n// webhook item (body + headers) is restored here; the untouched 'Clean and Validate' node keeps its input shape.\nconst wh = $('Webhook').first().json;\nconst rl = $input.first().json || {};\nreturn [{ json: { ...wh, rate_limit_hits: rl.hits, limited: rl.limited === true } }];\n"
+      },
+      "id": "RestorePayloadPH5",
+      "name": "Restore webhook payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        200
+      ]
+    },
+    {
+      "id": "rateok001",
+      "name": "Rate OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "r1",
+              "leftValue": "={{ $json.limited }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "resp429001",
+      "name": "Respond 429 Too Many Requests",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        760,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 429, error: 'rate_limited' } }}",
+        "options": {
+          "responseCode": 429
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Rate limit (fixed window)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and Validate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Submit lead (PostgreSQL function, one transaction)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 422 Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit lead (PostgreSQL function, one transaction)": {
+      "main": [
+        [
+          {
+            "node": "Build Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Result": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate limit (fixed window)": {
+      "main": [
+        [
+          {
+            "node": "Restore webhook payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond 429 Too Many Requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clean and Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore webhook payload": {
+      "main": [
+        [
+          {
+            "node": "Rate OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "6g95HeLZykulFIPQ"
+  },
+  "id": "3zgame1CwW3goUmW"
+}
