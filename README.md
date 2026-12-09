@@ -57,9 +57,13 @@ Any failure inside the workflow is captured by a second workflow wired as the **
 | ![Invalid payload](screenshots/07_exec_invalid.png) | ![Database function](screenshots/08_db_function.png) |
 | ![49/49](screenshots/10_tests_49.png) | ![13/13](screenshots/11_tests_13.png) |
 
-## Demo video
+## Demo
 
-`demo.mp4` — 1:50 walkthrough. It is a **frame-by-frame walkthrough assembled from real screenshots of the local instance** (not a continuous screen recording: the environment is headless and has no capture device). Every frame is real output; nothing is mocked up. `demo_preview.gif` is a short preview.
+![Walkthrough of the local instance](demo_walkthrough.gif)
+
+The GIF above is the 1:50 walkthrough compressed to one frame every two seconds, so it plays right here. `demo.mp4` is the full-length version. GitHub downloads it rather than playing it in the page.
+
+The walkthrough is assembled **frame by frame from real screenshots of the local instance** (not a continuous screen recording: the environment is headless and has no capture device). Every frame is real output; nothing is mocked up.
 
 ## Repository layout
 
